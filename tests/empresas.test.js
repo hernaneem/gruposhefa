@@ -14,8 +14,45 @@ import { NOMBRES_PROHIBIDOS, DATOS_PROHIBIDOS, PATRONES_PROHIBIDOS } from '../sr
 const CAMPOS_TEXTO = ['slug', 'titulo', 'etiqueta', 'resumen', 'icono'];
 const CAMPOS_LISTA = ['descripcion', 'ofrece'];
 
-test('hay exactamente once empresas', () => {
-  assert.equal(empresas.length, 11);
+test('hay exactamente doce empresas', () => {
+  assert.equal(empresas.length, 12);
+});
+
+test('cada contacto opcional tiene datos completos y válidos', () => {
+  const conContacto = empresas.filter((item) => item.contacto);
+  assert.ok(conContacto.length > 0, 'debe haber al menos una empresa con contacto propio para validar');
+  for (const empresa of conContacto) {
+    const { nombre, ubicacion, correo, telefono } = empresa.contacto;
+    assert.equal(typeof nombre, 'string', `${empresa.slug}: contacto.nombre debe ser texto`);
+    assert.ok(nombre.trim(), `${empresa.slug}: contacto.nombre está vacío`);
+    assert.equal(typeof ubicacion, 'string', `${empresa.slug}: contacto.ubicacion debe ser texto`);
+    assert.ok(ubicacion.trim(), `${empresa.slug}: contacto.ubicacion está vacío`);
+    assert.equal(typeof correo.usuario, 'string', `${empresa.slug}: contacto.correo.usuario debe ser texto`);
+    assert.ok(correo.usuario.trim(), `${empresa.slug}: contacto.correo.usuario está vacío`);
+    assert.equal(typeof correo.dominio, 'string', `${empresa.slug}: contacto.correo.dominio debe ser texto`);
+    assert.ok(correo.dominio.trim(), `${empresa.slug}: contacto.correo.dominio está vacío`);
+    assert.match(`${correo.usuario}@${correo.dominio}`, /^[^\s@]+@[^\s@]+\.[^\s@]+$/, `${empresa.slug}: contacto.correo no es válido`);
+    assert.match(telefono.lada, /^\+52 \d{2,3}$/, `${empresa.slug}: contacto.telefono.lada no tiene el formato +52 y 2 o 3 cifras`);
+    assert.equal(
+      `${telefono.lada}${telefono.numero}`.replace(/\D/g, '').length,
+      12,
+      `${empresa.slug}: contacto.telefono debe sumar 12 cifras con lada`,
+    );
+  }
+});
+
+test('empresas.js no publica el correo ni las cifras completas del contacto', () => {
+  const fuente = readFileSync(new URL('../src/data/empresas.js', import.meta.url), 'utf8');
+  for (const empresa of empresas.filter((item) => item.contacto)) {
+    const { correo, telefono } = empresa.contacto;
+    const correoCompleto = `${correo.usuario}@${correo.dominio}`;
+    const cifrasLada = telefono.lada.replace(/\D/g, '');
+    const telefonoNacional = `${cifrasLada.slice(2)}${telefono.numero}`.replace(/\D/g, '');
+    const telefonoCompleto = `${cifrasLada}${telefono.numero}`.replace(/\D/g, '');
+    assert.ok(!fuente.includes(correoCompleto), `${empresa.slug}: empresas.js contiene el correo completo`);
+    assert.ok(!fuente.includes(telefonoNacional), `${empresa.slug}: empresas.js contiene las cifras nacionales completas`);
+    assert.ok(!fuente.includes(telefonoCompleto), `${empresa.slug}: empresas.js contiene el teléfono completo con lada`);
+  }
 });
 
 test('cada empresa trae todos sus campos con contenido', () => {
@@ -60,6 +97,7 @@ test('el contenido no filtra razones sociales ni datos internos', () => {
       empresa.resumen,
       ...empresa.descripcion,
       ...empresa.ofrece,
+      ...(empresa.contacto ? [empresa.contacto.nombre, empresa.contacto.ubicacion] : []),
     ].join(' ');
     const texto = textoOriginal.toLowerCase();
 

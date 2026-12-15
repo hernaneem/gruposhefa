@@ -16,6 +16,12 @@
 //  - icono:       nombre de un ícono disponible (ver src/components/Icono.astro).
 //  - descripcion: párrafos del cuerpo (en la voz de marca: trato de "usted").
 //  - ofrece:      los servicios concretos, tomados de lo que la empresa puede facturar.
+//  - contacto:    opcional; datos propios de esta landing. Si falta, se usan
+//                 los datos generales del grupo.
+//    - nombre:     persona que atiende.
+//    - correo:     usuario y dominio, partidos para que el navegador los arme.
+//    - telefono:   lada y número, partidos para que el navegador los arme.
+//    - ubicacion:  ciudad o zona de atención.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const empresas = [
@@ -287,6 +293,36 @@ export const empresas = [
       'Material publicitario y para punto de venta',
       'Suministro de artículos promocionales',
     ],
+  },
+  {
+    slug: 'servicios-fiscales-lea',
+    titulo: 'Gestión de trámites fiscales y legales',
+    etiqueta: 'Trámites fiscales y legales',
+    resumen:
+      'Gestionamos sus trámites fiscales y legales ante el SAT, notarías y autoridades locales, con seguimiento puntual de cada expediente hasta concluirlo.',
+    icono: 'sello',
+    descripcion: [
+      'Cada trámite ante la autoridad tiene requisitos, formatos y plazos que conviene atender sin errores. Integramos la documentación, presentamos las solicitudes y damos seguimiento ante el SAT, las notarías, los registros públicos y las autoridades municipales, para que su empresa cumpla en tiempo y sin contratiempos.',
+      'Trabajamos con orden y comunicación constante: usted sabe en qué etapa está cada trámite, qué falta y cuándo concluye. Conservamos un expediente completo de cada gestión, de modo que tenga a la mano el soporte de lo que se presentó y de lo que la autoridad resolvió.',
+    ],
+    ofrece: [
+      'Inscripción y actualización en el RFC',
+      'Trámite y renovación de e.firma y sellos digitales',
+      'Constancia de situación fiscal y opinión de cumplimiento',
+      'Atención de requerimientos y del buzón tributario',
+      'Aclaraciones y promociones ante el SAT',
+      'Gestión de trámites ante notarías y registros públicos',
+      'Licencias y permisos de funcionamiento',
+      'Integración y resguardo del expediente de cada trámite',
+    ],
+    // Las partes evitan que el correo y el teléfono completos se recolecten
+    // del repositorio o del HTML; el navegador los arma con la pieza oculta.
+    contacto: {
+      nombre: 'Armando Gómez Solórzano',
+      correo: { usuario: 'gerodconsulting', dominio: 'gmail.com' },
+      telefono: { lada: '+52 55', numero: '5668 5445' },
+      ubicacion: 'Puebla, Puebla',
+    },
   },
 ];
 

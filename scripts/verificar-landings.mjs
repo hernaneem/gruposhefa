@@ -31,6 +31,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { NOMBRES_PROHIBIDOS, DATOS_PROHIBIDOS, PATRONES_PROHIBIDOS } from '../src/data/prohibidos.js';
 import { sitio } from '../src/data/sitio.js';
+import { empresas } from '../src/data/empresas.js';
 
 const PROHIBIDOS = [...NOMBRES_PROHIBIDOS, ...DATOS_PROHIBIDOS];
 
@@ -222,6 +223,9 @@ function comentariosComoTexto(html) {
 //     content de description/og:description/twitter:description...). No se
 //     filtra por nombre de atributo, así que un atributo nuevo que aparezca
 //     mañana se revisa solo por estar ahí, sin tocar este archivo.
+//   · Los valores data-u/data-d de los elementos data-contacto, únicamente
+//     porque son partes que el navegador debe unir. La página correspondiente
+//     comprueba que coincidan exactamente con el catálogo.
 //   · Comentarios: su contenido, extraído aparte (ver comentariosComoTexto).
 //   · Texto y <script>: al quitar solo las ETIQUETAS (no lo que hay dentro),
 //     el contenido de un <script type="application/ld+json"> queda como si
@@ -253,6 +257,20 @@ function textoParaRevisar(html) {
 
   return decodificarEntidades(
     [conEspacios, sinEspacios, atributos.join(' '), comentarios.join(' ')].join(' '),
+  );
+}
+
+// Se quitan solo las partes del enlace de contacto que se reconstruyen en el
+// navegador, antes de pasar todo lo demás por el mismo revisor general.
+function quitarPartesContactoOculto(html) {
+  return html.replace(
+    /<!--[\s\S]*?-->|<[^>]*>/g,
+    (elemento) => {
+      // Un comentario puede contener HTML de ejemplo y siempre se revisa tal cual.
+      if (elemento.startsWith('<!--')) return elemento;
+      if (!/\bdata-contacto\s*=\s*(?:"[^"]+"|'[^']+')/i.test(elemento)) return elemento;
+      return elemento.replace(/\sdata-[ud]\b\s*=\s*(?:"[^"]*"|'[^']*')/gi, '');
+    },
   );
 }
 
@@ -297,6 +315,52 @@ for (const archivo of archivos) {
     for (const coincidencia of coincidencias) {
       hallazgos.push(`${archivo} contiene algo con forma de ${nombre}: "${coincidencia}"`);
     }
+  }
+}
+
+// Los contactos propios se parten en el HTML y se reconstruyen al cargar la
+// página. Revisa todos los documentos para evitar que correo o teléfono se
+// filtren por otra sección, atributo o script.
+for (const empresa of empresas.filter((item) => item.contacto)) {
+  const rutaContacto = `/${empresa.slug}/index.html`;
+  const paginaContacto = join('dist', rutaContacto);
+  const { correo, telefono } = empresa.contacto;
+  const correoCompleto = `${correo.usuario}@${correo.dominio}`;
+  const cifrasLada = telefono.lada.replace(/\D/g, '');
+  const cifrasNacionales = `${cifrasLada.slice(2)}${telefono.numero}`.replace(/\D/g, '');
+  const cifrasInternacionales = `${telefono.lada}${telefono.numero}`.replace(/\D/g, '');
+  const patronTelefono = (cifras) => new RegExp(cifras.split('').join('[\\s.-]*'));
+
+  for (const archivo of archivos) {
+    const html = readFileSync(archivo, 'utf8');
+    const textoCompleto = textoParaRevisar(quitarPartesContactoOculto(html));
+    if (textoCompleto.toLowerCase().includes(correoCompleto.toLowerCase())) {
+      hallazgos.push(`${archivo} contiene el correo completo de contacto de ${empresa.slug}`);
+    }
+
+    const coincidenciaTelefono = [cifrasNacionales, cifrasInternacionales]
+      .map((cifras) => textoCompleto.match(patronTelefono(cifras)))
+      .find(Boolean);
+    if (coincidenciaTelefono) {
+      hallazgos.push(`${archivo} contiene el teléfono del contacto de ${empresa.slug}: "${coincidenciaTelefono[0]}"`);
+    }
+  }
+
+  try {
+    const htmlContacto = readFileSync(paginaContacto, 'utf8');
+    const enlacesEsperados = [
+      { tipo: 'correo', usuario: correo.usuario, dominio: correo.dominio },
+      { tipo: 'telefono', usuario: `${telefono.lada} `, dominio: telefono.numero },
+    ];
+    for (const { tipo, usuario, dominio } of enlacesEsperados) {
+      const enlaceEsperado = `<a data-contacto="${tipo}" data-u="${usuario}" data-d="${dominio}"`;
+      if (!htmlContacto.includes(enlaceEsperado)) {
+        hallazgos.push(`${paginaContacto} tiene valores data-u/data-d incorrectos para data-contacto="${tipo}"`);
+      }
+    }
+  } catch (error) {
+    if (error.code === 'ENOENT') hallazgos.push(`No existe la página construida ${paginaContacto}`);
+    else throw error;
   }
 }
 

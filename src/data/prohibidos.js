@@ -15,6 +15,9 @@
 // Nombres de marca. No incluye "Administración y Finanzas" ni "Mantenimiento y
 // Construcción" a propósito: son palabras genéricas del giro y aparecen en
 // títulos legítimos como "Servicios de construcción y mantenimiento".
+// "LEA" a secas tampoco se prohíbe: comparado sin distinguir mayúsculas,
+// encontraría el verbo "lea" (trato de usted), "leal" o "pelea", como el caso
+// de "ALBO" explicado más abajo.
 export const NOMBRES_PROHIBIDOS = [
   'Grupo IPS',
   'GEO Innovación',
@@ -28,6 +31,8 @@ export const NOMBRES_PROHIBIDOS = [
   'LINKVIA',
   'Grupo Comercializador VEXOR',
   'VEXOR',
+  'Servicios Fiscales LEA',
+  'LEA & Asoc',
 ];
 
 // Bancos del catálogo interno, y la palabra "CLABE" en sí. Esto SÍ puede vivir

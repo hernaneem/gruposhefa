@@ -38,6 +38,8 @@ Casi todo el contenido vive en archivos sencillos. Estos son los principales:
 | El texto del Aviso de Privacidad | `src/pages/aviso-de-privacidad.astro` |
 | Los textos del home (hero, secciones) | `src/pages/index.astro` |
 
+Una landing puede tener su propio contacto en `src/data/empresas.js` (campo `contacto`, con correo y teléfono partidos).
+
 > 💡 **Consejo:** los archivos `.js` de la carpeta `src/data` están llenos de
 > comentarios en español que explican qué es cada cosa. Cambie solo el texto
 > que está entre comillas y guarde.

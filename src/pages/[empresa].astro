@@ -18,6 +18,7 @@
 import Layout from '../layouts/Layout.astro';
 import Icono from '../components/Icono.astro';
 import FormularioContacto from '../components/FormularioContacto.astro';
+import FormularioContactoDestino from '../components/FormularioContactoDestino.astro';
 import {
   sitio,
   enlaceWhatsapp,
@@ -25,6 +26,11 @@ import {
   hayTelefono,
 } from '../data/sitio.js';
 import { empresas } from '../data/empresas.js';
+// Pieza copiada sin cambios de website-creator/piezas/formulario/contacto-oculto.js.
+import contactoOculto from '../scripts/contacto-oculto.js?raw';
+
+// En la lista, {' '} y el cierre )}</ul> en la misma línea conservan los
+// bytes del HTML construido para las demás landings que comparten la plantilla.
 
 // Le dice a Astro qué páginas generar: una por cada empresa.
 export function getStaticPaths() {
@@ -133,22 +139,62 @@ const { empresa } = Astro.props;
             nos permite conocer su empresa y definir cómo podemos apoyarle.
           </p>
 
-          <ul class="mt-9 space-y-5">
-            <li class="flex items-center gap-4">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
-                <Icono nombre="documento" class="h-5 w-5" />
-              </span>
-              <div>
-                <p class="text-sm text-tinta/50">Correo</p>
-                <a href={`mailto:${sitio.correo}`} class="font-titulo font-medium text-tinta hover:text-azul">
-                  {sitio.correo}
-                </a>
-              </div>
-            </li>
-            {
-              /* El teléfono solo se muestra cuando hay uno real cargado en
-                 src/data/sitio.js. */
-              hayTelefono && (
+          <ul class="mt-9 space-y-5">{empresa.contacto ? (
+                <>
+                  <li class="flex items-center gap-4">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
+                      <Icono nombre="personas" class="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p class="text-sm text-tinta/50">Le atiende</p>
+                      <p class="font-titulo font-medium text-tinta">{empresa.contacto.nombre}</p>
+                    </div>
+                  </li>
+                  <li class="flex items-center gap-4">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
+                      <Icono nombre="documento" class="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p class="text-sm text-tinta/50">Correo</p>
+                      <a data-contacto="correo" data-u={empresa.contacto.correo.usuario} data-d={empresa.contacto.correo.dominio} class="font-titulo font-medium text-tinta hover:text-azul"></a>
+                    </div>
+                  </li>
+                  <li class="flex items-center gap-4">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
+                      <Icono nombre="atencion" class="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p class="text-sm text-tinta/50">Teléfono</p>
+                      <a data-contacto="telefono" data-u={`${empresa.contacto.telefono.lada} `} data-d={empresa.contacto.telefono.numero} class="font-titulo font-medium text-tinta hover:text-azul"></a>
+                    </div>
+                  </li>
+                  <li class="flex items-center gap-4">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
+                      <Icono nombre="edificio" class="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p class="text-sm text-tinta/50">Ubicación</p>
+                      <p class="font-titulo font-medium text-tinta">{empresa.contacto.ubicacion}</p>
+                    </div>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li class="flex items-center gap-4">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
+                      <Icono nombre="documento" class="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p class="text-sm text-tinta/50">Correo</p>
+                      <a href={`mailto:${sitio.correo}`} class="font-titulo font-medium text-tinta hover:text-azul">
+                        {sitio.correo}
+                      </a>
+                    </div>
+                  </li>
+                  {' '}
+                  {/* El teléfono solo se muestra cuando hay uno real cargado en
+                      src/data/sitio.js. */}
+                  {hayTelefono && (
                 <li class="flex items-center gap-4">
                   <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
                     <Icono nombre="atencion" class="h-5 w-5" />
@@ -160,25 +206,38 @@ const { empresa } = Astro.props;
                     </a>
                   </div>
                 </li>
-              )
-            }
-            <li class="flex items-center gap-4">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
-                <Icono nombre="edificio" class="h-5 w-5" />
-              </span>
-              <div>
-                <p class="text-sm text-tinta/50">Ubicación</p>
-                <p class="font-titulo font-medium text-tinta">{sitio.direccion}</p>
-              </div>
-            </li>
-          </ul>
+                  )}
+                  <li class="flex items-center gap-4">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-azul">
+                      <Icono nombre="edificio" class="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p class="text-sm text-tinta/50">Ubicación</p>
+                      <p class="font-titulo font-medium text-tinta">{sitio.direccion}</p>
+                    </div>
+                  </li>
+                </>
+              )}</ul>{empresa.contacto && (
+            <noscript class="mt-4 block text-sm leading-relaxed text-tinta/70">
+              Active JavaScript en su navegador para ver los datos de contacto y enviar el formulario.
+            </noscript>
+          )}
         </div>
 
         <!-- Formulario -->
         <div class="rounded-2xl border border-azul-profundo/10 bg-white p-7 shadow-sm sm:p-9">
-          <FormularioContacto area={empresa.etiqueta} />
+          {empresa.contacto ? (
+            <FormularioContactoDestino
+              area={empresa.etiqueta}
+              usuario={empresa.contacto.correo.usuario}
+              dominio={empresa.contacto.correo.dominio}
+            />
+          ) : (
+            <FormularioContacto area={empresa.etiqueta} />
+          )}
         </div>
       </div>
     </div>
   </section>
+  {empresa.contacto && <script is:inline set:html={contactoOculto}></script>}
 </Layout>
